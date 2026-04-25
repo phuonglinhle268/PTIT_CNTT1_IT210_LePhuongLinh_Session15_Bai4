@@ -1,0 +1,37 @@
+1. Input / Output
+* Input (Controller -> Service)
+category (String) -> danh mục sản phẩm
+status (String) -> trạng thái (VD: ACTIVE)
+percentIncrease (Double) -> % tăng giá
+
+* Output (Service → Controller)
+int updatedCount → số lượng sản phẩm đã được cập nhật
+hoặc message: "Cập nhật thành công X sản phẩm"
+
+2. Hai giải pháp
+- Giải pháp 1: Load Entity + Dirty Checking
+List<Product> products = repo.findByCategoryAndStatus(category, status);
+
+for (Product p : products) {
+    p.setPrice(p.getPrice() * (1 + percent / 100));
+}
+repo.saveAll(products);
+
+-> Cách hoạt động:
+Load 50.000 entity vào RAM
+Hibernate track từng object
+Khi commit -> generate nhiều câu UPDATE
+
+- Giải pháp 2: UPDATE trực tiếp bằng JPQL
+@Modifying
+@Query("""
+    UPDATE Product p
+    SET p.price = p.price * (1 + :percent / 100)
+    WHERE p.category = :category AND p.status = :status
+""")
+int updatePriceBulk(...);
+
+-> Cách hoạt động:
+Không load entity
+Chạy 1 câu SQL duy nhất
+Update trực tiếp DB
